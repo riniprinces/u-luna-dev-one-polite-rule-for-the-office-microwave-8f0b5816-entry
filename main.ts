@@ -1,46 +1,40 @@
-// One Polite Rule for the Office Microwave
-// A single, sign-ready line: ultra-polite, recognisably true, and short
-// enough to tape above the buttons where everyone will actually read it.
+/**
+ * Office microwave etiquette, in exactly one sentence.
+ *
+ * Keeping the wording in one constant makes the rule easy to
+ * audit: count the characters, confirm there is no line break,
+ * then place a copy in the output directory for collection.
+ */
 
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-const SIGN_TEXT: string = [
-  "Please, with love and deepest respect: if your fish curry needs",
-  "four minutes, it also needs a lid, a warning, and possibly a",
-  "new building.",
-].join(" ");
+const RULE_PARTS: readonly string[] = [
+  "Please, with love and deepest respect:",
+  "if your fish curry needs four minutes,",
+  "it also needs a lid, a warning,",
+  "and possibly a new building.",
+];
 
-const MIN_CHARS = 1;
-const MAX_CHARS = 160;
+const rule: string = RULE_PARTS.join(" ");
+const destinationDir: string = process.env.OUTPUT_DIR || "/output";
+const destinationFile: string = path.join(destinationDir, "entry.txt");
 
-function checkSign(text: string): string {
-  const trimmed = text.trim();
-  const problems: string[] = [];
+function validate(candidate: string): void {
+  const tooShort = candidate.length < 1;
+  const tooLong = candidate.length > 160;
+  const multiline = candidate.includes("\n") || candidate.includes("\r");
 
-  if (trimmed.length < MIN_CHARS) problems.push("sign is empty");
-  if (trimmed.length > MAX_CHARS) {
-    problems.push(`sign is ${trimmed.length} chars, limit is ${MAX_CHARS}`);
+  if (tooShort || tooLong || multiline) {
+    throw new Error(
+      "Entry must be one line of 1-160 characters; " +
+        `received ${candidate.length} characters` +
+        (multiline ? " across multiple lines." : "."),
+    );
   }
-  if (/[\r\n]/.test(trimmed)) problems.push("sign must fit on one line");
-  if (trimmed !== text) problems.push("sign has stray surrounding space");
-
-  if (problems.length > 0) {
-    throw new Error(`Invalid microwave sign: ${problems.join("; ")}`);
-  }
-  return trimmed;
 }
 
-function main(): void {
-  const sign = checkSign(SIGN_TEXT);
-  const destination = process.env.OUTPUT_DIR || "/output";
-  const target = path.join(destination, "entry.txt");
-
-  fs.mkdirSync(destination, { recursive: true });
-  fs.writeFileSync(target, `${sign}\n`, { encoding: "utf8" });
-
-  process.stdout.write(`${sign}\n`);
-  process.stdout.write(`(${sign.length} characters, written to ${target})\n`);
-}
-
-main();
+validate(rule);
+fs.mkdirSync(destinationDir, { recursive: true });
+fs.writeFileSync(destinationFile, `${rule}\n`, { encoding: "utf8" });
+console.log(rule);
