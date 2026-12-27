@@ -1,40 +1,37 @@
-/**
- * Office microwave etiquette, in exactly one sentence.
- *
- * Keeping the wording in one constant makes the rule easy to
- * audit: count the characters, confirm there is no line break,
- * then place a copy in the output directory for collection.
- */
+// One polite rule for the shared microwave.
+//
+// The joke lands because it stays courteous while escalating:
+// a lid would help, a warning would help more, and after four
+// minutes of fish curry the whole office may need relocating.
+// This program simply guards that single line and files it
+// where the collector expects to find it.
+// Politeness first, ventilation second, evacuation last.
 
-import * as fs from "node:fs";
-import * as path from "node:path";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
-const RULE_PARTS: readonly string[] = [
-  "Please, with love and deepest respect:",
-  "if your fish curry needs four minutes,",
-  "it also needs a lid, a warning,",
-  "and possibly a new building.",
-];
+const microwaveManners =
+  "Please, with love and deepest respect: if your fish curry needs four minutes, it also needs a lid, a warning, and possibly a new building.";
 
-const rule: string = RULE_PARTS.join(" ");
-const destinationDir: string = process.env.OUTPUT_DIR || "/output";
-const destinationFile: string = path.join(destinationDir, "entry.txt");
+const LIMIT = 160;
 
-function validate(candidate: string): void {
-  const tooShort = candidate.length < 1;
-  const tooLong = candidate.length > 160;
-  const multiline = candidate.includes("\n") || candidate.includes("\r");
-
-  if (tooShort || tooLong || multiline) {
-    throw new Error(
-      "Entry must be one line of 1-160 characters; " +
-        `received ${candidate.length} characters` +
-        (multiline ? " across multiple lines." : "."),
-    );
+function checkSingleLine(text: string): void {
+  if (text.length === 0 || text.length > LIMIT) {
+    throw new Error(`expected 1-${LIMIT} characters, got ${text.length}`);
+  }
+  if (/[\r\n]/.test(text)) {
+    throw new Error("expected a single line without line breaks");
   }
 }
 
-validate(rule);
-fs.mkdirSync(destinationDir, { recursive: true });
-fs.writeFileSync(destinationFile, `${rule}\n`, { encoding: "utf8" });
-console.log(rule);
+function publish(text: string): string {
+  const folder = process.env.OUTPUT_DIR || "/output";
+  mkdirSync(folder, { recursive: true });
+  const target = join(folder, "entry.txt");
+  writeFileSync(target, text + "\n", "utf8");
+  return target;
+}
+
+checkSingleLine(microwaveManners);
+publish(microwaveManners);
+console.log(microwaveManners);
